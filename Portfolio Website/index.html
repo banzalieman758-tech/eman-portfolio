@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eman Banzali | Futuristic Portfolio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          animation: {
+            float: 'float 4s ease-in-out infinite',
+            pulseSlow: 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+          },
+          keyframes: {
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-14px)' },
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap');
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    #weather-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #snake-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    .glass-card {
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    @keyframes waveArm {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-28deg); }
+      50% { transform: rotate(14deg); }
+      75% { transform: rotate(-22deg); }
+    }
+
+    .robot-wave {
+      transform-origin: 42px 132px;
+      animation: waveArm 0.8s ease-in-out 2;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300 relative overflow-x-hidden selection:bg-cyan-500 selection:text-slate-950">
+
+  <!-- Rain & Lightning Background Canvas -->
+  <canvas id="weather-canvas"></canvas>
+
+  <!-- Cursor-Following Cyber Snake Canvas -->
+  <canvas id="snake-canvas"></canvas>
+
+  <!-- Lightning Flash Overlay -->
+  <div id="lightning-flash" class="fixed inset-0 bg-cyan-100/0 pointer-events-none z-10 transition-opacity duration-75"></div>
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-40 glass-card bg-white/80 dark:bg-slate-950/80 border-b border-slate-200/80 dark:border-cyan-500/20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <a href="#home" class="flex items-center gap-2 font-mono font-bold text-lg tracking-tight text-cyan-600 dark:text-cyan-400">
+        <span class="inline-block w-3 h-3 rounded-full bg-cyan-400 animate-ping"></span>
+        <span><Eman.Dev /></span>
+      </a>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden md:flex items-center gap-7 text-sm font-semibold">
+        <a href="#home" class="hover:text-cyan-500 transition">Home</a>
+        <a href="#about" class="hover:text-cyan-500 transition">Profile</a>
+        <a href="#skills" class="hover:text-cyan-500 transition">Skills</a>
+        <a href="#projects" class="hover:text-cyan-500 transition">Projects</a>
+        <a href="#contact" class="hover:text-cyan-500 transition">Contact</a>
+      </nav>
+
+      <!-- Action Controls -->
+      <div class="flex items-center gap-2">
+        <!-- Trigger Lightning Button -->
+        <button id="lightning-btn" title="Trigger Lightning Strike" class="px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-amber-400/20 text-amber-600 dark:text-amber-300 border border-amber-400/40 hover:bg-amber-400/30 active:scale-95 transition cursor-pointer">
+          ⚡ Lightning
+        </button>
+
+        <!-- Toggle Snake Button -->
+        <button id="snake-toggle-btn" title="Toggle Cursor Snake" class="px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 active:scale-95 transition cursor-pointer">
+          🐍 Snake: ON
+        </button>
+
+        <!-- Dark/Light Mode Toggle -->
+        <button id="theme-toggle" aria-label="Toggle Dark Mode" class="p-2 rounded-lg bg-slate-200 dark:bg-slate-800 hover:ring-2 hover:ring-cyan-400 transition cursor-pointer">
+          <span id="theme-icon" class="text-base">☀️</span>
+        </button>
+
+        <!-- Mobile Menu Button -->
+        <button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg bg-slate-200 dark:bg-slate-800 cursor-pointer">
+          ☰
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Dropdown Menu -->
+    <div id="mobile-menu" class="hidden md:hidden px-4 pb-4 pt-2 space-y-2 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+      <a href="#home" class="block py-1.5 font-semibold hover:text-cyan-400">Home</a>
+      <a href="#about" class="block py-1.5 font-semibold hover:text-cyan-400">Profile</a>
+      <a href="#skills" class="block py-1.5 font-semibold hover:text-cyan-400">Skills</a>
+      <a href="#projects" class="block py-1.5 font-semibold hover:text-cyan-400">Projects</a>
+      <a href="#contact" class="block py-1.5 font-semibold hover:text-cyan-400">Contact</a>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="relative z-20 max-w-6xl mx-auto px-4 sm:px-6">
+
+    <!-- HERO SECTION: TEXT LEFT, PROFILE CENTER, ROBOT RIGHT -->
+    <section id="home" class="min-h-[88vh] py-14 grid grid-cols-1 lg:grid-cols-3 items-center gap-8">
+      <!-- Left: Intro Text -->
+      <div class="text-center lg:text-left space-y-5">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-mono font-bold bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          LABORATORY ACTIVITY 4 • PERSONAL PORTFOLIO
+        </div>
+
+        <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+          Hi, I'm <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-500 to-indigo-500">Eman Banzali</span>
+        </h1>
+
+        <p class="text-base sm:text-lg font-mono text-slate-600 dark:text-cyan-300/90 h-8">
+          > <span id="typing-text"></span><span class="animate-pulse">_</span>
+        </p>
+
+        <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-md mx-auto lg:mx-0 leading-relaxed">
+          BSIT Student specializing in <strong>IT Business Analytics</strong>, full-stack web development, RESTful APIs, and data-driven software systems.
+        </p>
+
+        <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-2">
+          <a href="#projects" class="px-5 py-3 rounded-xl font-bold text-sm text-slate-950 bg-gradient-to-r from-cyan-400 to-sky-400 hover:from-cyan-300 hover:to-sky-300 shadow-lg shadow-cyan-500/25 transition active:scale-95">
+            Explore My Projects 🚀
+          </a>
+          <a href="#contact" class="px-5 py-3 rounded-xl font-bold text-sm border border-slate-300 dark:border-cyan-500/40 hover:bg-cyan-500/10 transition active:scale-95">
+            Contact Me 💬
+          </a>
+        </div>
+      </div>
+
+      <!-- Center: Profile Portrait -->
+      <div class="flex items-center justify-center">
+        <div class="relative group w-56 h-72 sm:w-64 sm:h-80">
+          <div class="absolute -inset-2.5 rounded-3xl bg-gradient-to-tr from-cyan-400/35 via-sky-500/25 to-indigo-500/35 blur-xl group-hover:opacity-100 opacity-85 transition"></div>
+          <div class="relative w-full h-full rounded-3xl border-2 border-cyan-400/70 shadow-2xl bg-slate-900 overflow-hidden flex items-center justify-center">
+            <img
+              src="profile.jpg"
+              alt="Eman Banzali Profile Portrait"
+              class="w-full h-full object-cover object-top"
+              onerror="this.style.display='none'; document.getElementById('hero-photo-fallback').style.display='flex';"
+            />
+            <div id="hero-photo-fallback" style="display:none;" class="w-full h-full flex-col items-center justify-center p-4 text-center font-mono text-xs text-cyan-300 space-y-2">
+              <div class="text-3xl">🖼️</div>
+              <div>Put <strong>profile.jpg</strong> in the same folder as <strong>index.html</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Interactive Eye-Tracking Robot -->
+      <div class="flex items-center justify-center">
+        <div id="robot-wrapper" class="animate-float cursor-pointer select-none relative group">
+          <div class="absolute -inset-4 rounded-full bg-cyan-500/20 blur-2xl group-hover:bg-cyan-400/30 transition"></div>
+          <svg id="cyber-robot" width="230" height="240" viewBox="0 0 260 270" class="relative drop-shadow-[0_0_25px_rgba(34,211,238,0.35)]">
+            <!-- Antenna -->
+            <line x1="130" y1="36" x2="130" y2="14" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" />
+            <circle id="antenna-orb" cx="130" cy="12" r="8" fill="#22d3ee" class="animate-pulse" />
+
+            <!-- Ears -->
+            <rect x="44" y="68" width="14" height="36" rx="7" fill="#0284c7" />
+            <rect x="202" y="68" width="14" height="36" rx="7" fill="#0284c7" />
+
+            <!-- Head Group (tilts subtly toward cursor) -->
+            <g id="robot-head">
+              <rect x="56" y="36" width="148" height="96" rx="28" fill="#0f172a" stroke="#38bdf8" stroke-width="4" />
+              <!-- Visor Screen -->
+              <rect x="70" y="50" width="120" height="62" rx="18" fill="#020617" stroke="#22d3ee" stroke-width="2" />
+
+              <!-- Left Eye Socket -->
+              <circle cx="102" cy="80" r="16" fill="#083344" stroke="#22d3ee" stroke-width="2" />
+              <!-- Left Pupil (Moves with cursor) -->
+              <circle id="left-pupil" cx="102" cy="80" r="7" fill="#22d3ee" />
+              <circle id="left-glint" cx="104" cy="77" r="2.5" fill="#ffffff" />
+
+              <!-- Right Eye Socket -->
+              <circle cx="158" cy="80" r="16" fill="#083344" stroke="#22d3ee" stroke-width="2" />
+              <!-- Right Pupil (Moves with cursor) -->
+              <circle id="right-pupil" cx="158" cy="80" r="7" fill="#22d3ee" />
+              <circle id="right-glint" cx="160" cy="77" r="2.5" fill="#ffffff" />
+
+              <!-- Digital Mouth -->
+              <path id="robot-mouth" d="M 114 100 Q 130 110 146 100" stroke="#22d3ee" stroke-width="3.5" fill="none" stroke-linecap="round" />
+            </g>
+
+            <!-- Neck -->
+            <rect x="114" y="132" width="32" height="14" rx="4" fill="#334155" />
+
+            <!-- Left Arm (Waves when clicked) -->
+            <g id="robot-left-arm">
+              <rect x="30" y="148" width="22" height="64" rx="11" fill="#1e293b" stroke="#38bdf8" stroke-width="3" />
+              <circle cx="41" cy="216" r="10" fill="#22d3ee" />
+            </g>
+
+            <!-- Right Arm -->
+            <g id="robot-right-arm">
+              <rect x="208" y="148" width="22" height="64" rx="11" fill="#1e293b" stroke="#38bdf8" stroke-width="3" />
+              <circle cx="219" cy="216" r="10" fill="#22d3ee" />
+            </g>
+
+            <!-- Torso -->
+            <rect x="64" y="144" width="132" height="86" rx="24" fill="#0f172a" stroke="#38bdf8" stroke-width="4" />
+            <!-- Chest Core -->
+            <circle cx="130" cy="184" r="22" fill="#083344" stroke="#22d3ee" stroke-width="3" />
+            <circle id="chest-core" cx="130" cy="184" r="11" fill="#22d3ee" class="animate-pulse" />
+
+            <!-- Hover Thruster Base -->
+            <path d="M 94 230 L 166 230 L 154 246 L 106 246 Z" fill="#1e293b" stroke="#38bdf8" stroke-width="2" />
+            <ellipse cx="130" cy="256" rx="34" ry="7" fill="#22d3ee" opacity="0.55" class="animate-pulse" />
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROFILE / ABOUT SECTION -->
+    <section id="about" class="py-16">
+      <div class="glass-card bg-white/75 dark:bg-slate-900/75 border border-slate-200 dark:border-cyan-500/25 rounded-3xl p-8 sm:p-10 shadow-xl">
+        <div class="flex flex-col md:flex-row gap-8 items-center justify-between">
+          <img
+            src="profile.jpg"
+            alt="Eman Banzali"
+            class="w-36 h-44 object-cover object-top rounded-2xl border border-cyan-400/50 shadow-lg shrink-0 bg-slate-900"
+            onerror="this.style.display='none'"
+          />
+
+          <div class="space-y-4 max-w-xl">
+            <h2 class="text-3xl font-extrabold flex items-center gap-3">
+              <span class="text-cyan-500 font-mono">01.</span> Personal Profile
+            </h2>
+            <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+              I am <strong>Eman Mamacao Banzali</strong>, a 3rd-year <strong>Bachelor of Science in Information Technology (BSIT)</strong> student majoring in <strong>IT Business Analytics</strong> at <strong>Davao Oriental State University (DOrSU)</strong>, based in Mati City, Davao Oriental.
+            </p>
+            <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+              Passionate about building responsive web interfaces, integrating REST APIs, designing relational databases, and applying machine learning models for predictive business insights.
+            </p>
+          </div>
+
+          <div class="w-full md:w-72 bg-slate-100/80 dark:bg-slate-950/80 border border-slate-200 dark:border-cyan-500/20 rounded-2xl p-5 font-mono text-xs space-y-3 shrink-0">
+            <div class="flex justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
+              <span class="text-slate-500">NAME:</span>
+              <span class="font-bold text-cyan-600 dark:text-cyan-400">Eman M. Banzali</span>
+            </div>
+            <div class="flex justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
+              <span class="text-slate-500">COURSE:</span>
+              <span class="font-bold">BSIT - ITBAN</span>
+            </div>
+            <div class="flex justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
+              <span class="text-slate-500">UNIVERSITY:</span>
+              <span class="font-bold">DOrSU</span>
+            </div>
+            <div class="flex justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
+              <span class="text-slate-500">LOCATION:</span>
+              <span class="font-bold">Mati City, PH</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">STATUS:</span>
+              <span class="text-emerald-500 font-bold">● Ready to Code</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SKILLS SECTION -->
+    <section id="skills" class="py-16 space-y-8">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h2 class="text-3xl font-extrabold flex items-center gap-3">
+            <span class="text-cyan-500 font-mono">02.</span> Technical Skills
+          </h2>
+          <p class="text-slate-600 dark:text-slate-400 mt-1">Core technologies, languages, and analytics tools I work with.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Frontend & Web -->
+        <div class="glass-card bg-white/75 dark:bg-slate-900/75 border border-slate-200 dark:border-cyan-500/25 rounded-2xl p-6 space-y-4 hover:border-cyan-400 transition">
+          <div class="text-2xl">💻</div>
+          <h3 class="text-xl font-bold">Web & App Development</h3>
+          <div class="space-y-3 text-sm">
+            <div>
+              <div class="flex justify-between mb-1"><span>HTML5 / CSS3 / Tailwind</span><span class="font-mono text-cyan-500">92%</span></div>
+              <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-cyan-400 w-[92%]"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-1"><span>JavaScript (ES6+) & Canvas</span><span class="font-mono text-cyan-500">85%</span></div>
+              <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-cyan-400 w-[85%]"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-1"><span>Java (OOP & Swing)</span><span class="font-mono text-cyan-500">84%</span></div>
+              <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-cyan-400 w-[84%]"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Backend & Databases -->
+        <div class="glass-card bg-white/75 dark:bg-slate-900/75 border border-slate-200 dark:border-cyan-500/25 rounded-2xl p-6 space-y-4 hover:border-cyan-400 transition">
+          <div class="text-2xl">🗄️</div>
+          <h3 class="text-xl font-bold">Backend, APIs & Data</h3>
+          <div class="space-y-3 text-sm">
+            <div>
+              <div class="flex justify-between mb-1"><span>MySQL & Relational Design</span><span class="font-mono text-sky-500">90%</span></div>
+              <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-sky-400 w-[90%]"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-1"><span>RESTful APIs & Postman</span><span class="font-mono text-sky-500">88%</span></div>
+              <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-sky-400 w-[88%]"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-1"><span>XML / XSLT & PHP</span><span class="font-mono text-sky-500">82%</span></div>
+              <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-sky-400 w-[82%]"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Business Analytics & Security -->
+        <div class="glass-card bg-white/75 dark:bg-slate-900/75 border border-slate-200 dark:border-cyan-500/25 rounded-2xl p-6 space-y-4 hover:border-cyan-400 transition">
+          <div class="text-2xl">📊</div>
+          <h3 class="text-xl font-bold">Analytics & Networking</h3>
+          <div class="space-y-3 text-sm">
+            <div>
+              <div class="flex justify-between mb-1"><span>Python (Pandas / Scikit-Learn)</span><span class="font-mono text-indigo-400">86%</span></div>
+              <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-indigo-400 w-[86%]"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-1"><span>Cisco Packet Tracer & Security</span><span class="font-mono text-indigo-400">83%</span></div>
+              <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-indigo-400 w-[83%]"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-1"><span>Git & GitHub Pages</span><span class="font-mono text-indigo-400">91%</span></div>
+              <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-indigo-400 w-[91%]"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROJECTS SECTION WITH WORKING CATEGORY FILTERS & MODAL -->
+    <section id="projects" class="py-16 space-y-8">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-3xl font-extrabold flex items-center gap-3">
+            <span class="text-cyan-500 font-mono">03.</span> Featured Projects
+          </h2>
+          <p class="text-slate-600 dark:text-slate-400 mt-1">Filter projects by category or select "View Details" for more information.</p>
+        </div>
+
+        <!-- Working Filter Buttons -->
+        <div class="flex flex-wrap gap-2" id="project-filters">
+          <button data-filter="all" class="filter-btn px-4 py-2 rounded-xl text-xs font-mono font-bold bg-cyan-500 text-slate-950 transition cursor-pointer">All</button>
+          <button data-filter="web" class="filter-btn px-4 py-2 rounded-xl text-xs font-mono font-bold bg-slate-200 dark:bg-slate-800 hover:bg-cyan-500/20 transition cursor-pointer">Web & API</button>
+          <button data-filter="data" class="filter-btn px-4 py-2 rounded-xl text-xs font-mono font-bold bg-slate-200 dark:bg-slate-800 hover:bg-cyan-500/20 transition cursor-pointer">Analytics & DB</button>
+          <button data-filter="java" class="filter-btn px-4 py-2 rounded-xl text-xs font-mono font-bold bg-slate-200 dark:bg-slate-800 hover:bg-cyan-500/20 transition cursor-pointer">Java Systems</button>
+        </div>
+      </div>
+
+      <!-- Projects Grid -->
+      <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Card 1 -->
+        <article data-category="web" class="project-card glass-card bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-cyan-500/25 rounded-2xl p-6 flex flex-col justify-between hover:-translate-y-1 hover:border-cyan-400 transition">
+          <div class="space-y-3">
+            <span class="inline-block px-2.5 py-1 rounded-md text-xs font-mono bg-cyan-500/15 text-cyan-600 dark:text-cyan-300">Web & API</span>
+            <h3 class="text-xl font-bold">RESTful CRUD API & Auth Suite</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-300">
+              Full CRUD API architecture tested with Basic Auth, Bearer Token, and API Key validation workflows.
+            </p>
+          </div>
+          <div class="pt-5 mt-5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <span class="text-xs font-mono text-slate-500">REST • JSON • Postman</span>
+            <button onclick="openProjectModal('RESTful CRUD API & Auth Suite', 'Developed a full-featured RESTful API system supporting Create, Read, Update, and Delete endpoints with multi-layer authentication (Basic Auth, Bearer JWT, and API Key headers) verified via automated Postman collections.', 'REST API, HTTP Auth, JSON, Postman')" class="text-xs font-mono font-bold text-cyan-600 dark:text-cyan-400 hover:underline cursor-pointer">
+              View Details →
+            </button>
+          </div>
+        </article>
+
+        <!-- Card 2 -->
+        <article data-category="data" class="project-card glass-card bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-cyan-500/25 rounded-2xl p-6 flex flex-col justify-between hover:-translate-y-1 hover:border-cyan-400 transition">
+          <div class="space-y-3">
+            <span class="inline-block px-2.5 py-1 rounded-md text-xs font-mono bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">Analytics & DB</span>
+            <h3 class="text-xl font-bold">Retail Decision Tree & Regression</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-300">
+              Predictive and classification machine learning pipelines built in Python to forecast retail sales and customer behavior.
+            </p>
+          </div>
+          <div class="pt-5 mt-5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <span class="text-xs font-mono text-slate-500">Python • Colab • ML</span>
+            <button onclick="openProjectModal('Retail Decision Tree & Linear Regression', 'Built end-to-end business analytics notebooks in Google Colab using Pandas, Matplotlib, and Scikit-Learn to classify ABC Retail customer segments and forecast revenue trends.', 'Python, Google Colab, Decision Trees, Linear Regression')" class="text-xs font-mono font-bold text-cyan-600 dark:text-cyan-400 hover:underline cursor-pointer">
+              View Details →
+            </button>
+          </div>
+        </article>
+
+        <!-- Card 3 -->
+        <article data-category="data" class="project-card glass-card bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-cyan-500/25 rounded-2xl p-6 flex flex-col justify-between hover:-translate-y-1 hover:border-cyan-400 transition">
+          <div class="space-y-3">
+            <span class="inline-block px-2.5 py-1 rounded-md text-xs font-mono bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">Analytics & DB</span>
+            <h3 class="text-xl font-bold">Mati City Water Refilling DB</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-300">
+              Normalized relational MySQL database and EER schema tracking barangay deliveries, orders, and inventory.
+            </p>
+          </div>
+          <div class="pt-5 mt-5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <span class="text-xs font-mono text-slate-500">MySQL • EER • SQL</span>
+            <button onclick="openProjectModal('Mati City Water Refilling Database', 'Designed a 3NF relational database schema in MySQL Workbench covering customers across Mati City landmarks, delivery riders, gallon inventory, and automated sales queries.', 'MySQL, EER Modeling, SQL Queries')" class="text-xs font-mono font-bold text-cyan-600 dark:text-cyan-400 hover:underline cursor-pointer">
+              View Details →
+            </button>
+          </div>
+        </article>
+
+        <!-- Card 4 -->
+        <article data-category="java" class="project-card glass-card bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-cyan-500/25 rounded-2xl p-6 flex flex-col justify-between hover:-translate-y-1 hover:border-cyan-400 transition">
+          <div class="space-y-3">
+            <span class="inline-block px-2.5 py-1 rounded-md text-xs font-mono bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">Java Systems</span>
+            <h3 class="text-xl font-bold">Barangay Constituents Ledger</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-300">
+              Desktop records management application with MySQL integration, search filtering, and one-click CSV export.
+            </p>
+          </div>
+          <div class="pt-5 mt-5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <span class="text-xs font-mono text-slate-500">Java Swing • JDBC • CSV</span>
+            <button onclick="openProjectModal('Barangay Constituents Ledger System (BCLS)', 'Java Swing desktop application connected to MySQL via JDBC for managing resident records, issuing barangay clearances, and exporting reports to CSV.', 'Java Swing, JDBC, MySQL, CSV Reporting')" class="text-xs font-mono font-bold text-cyan-600 dark:text-cyan-400 hover:underline cursor-pointer">
+              View Details →
+            </button>
+          </div>
+        </article>
+
+        <!-- Card 5 -->
+        <article data-category="java" class="project-card glass-card bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-cyan-500/25 rounded-2xl p-6 flex flex-col justify-between hover:-translate-y-1 hover:border-cyan-400 transition">
+          <div class="space-y-3">
+            <span class="inline-block px-2.5 py-1 rounded-md text-xs font-mono bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">Java Systems</span>
+            <h3 class="text-xl font-bold">PC Builder Design Pattern App</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-300">
+              Custom computer shop ordering engine implementing Factory Method and Builder software design patterns.
+            </p>
+          </div>
+          <div class="pt-5 mt-5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <span class="text-xs font-mono text-slate-500">Java OOP • Design Patterns</span>
+            <button onclick="openProjectModal('Computer Shop Ordering & Configuration System', 'Object-oriented Java system applying Factory Method and Builder design patterns to assemble custom gaming and workstation PC builds cleanly.', 'Java, Factory Pattern, Builder Pattern')" class="text-xs font-mono font-bold text-cyan-600 dark:text-cyan-400 hover:underline cursor-pointer">
+              View Details →
+            </button>
+          </div>
+        </article>
+
+        <!-- Card 6 -->
+        <article data-category="web" class="project-card glass-card bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-cyan-500/25 rounded-2xl p-6 flex flex-col justify-between hover:-translate-y-1 hover:border-cyan-400 transition">
+          <div class="space-y-3">
+            <span class="inline-block px-2.5 py-1 rounded-md text-xs font-mono bg-cyan-500/15 text-cyan-600 dark:text-cyan-300">Web & API</span>
+            <h3 class="text-xl font-bold">XML-to-XSLT Schedule Portal</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-300">
+              Structured student class schedule datasets transformed dynamically into styled browser reports using XSLT.
+            </p>
+          </div>
+          <div class="pt-5 mt-5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <span class="text-xs font-mono text-slate-500">XML • XSLT • HTML/CSS</span>
+            <button onclick="openProjectModal('XML-to-XSLT Student Schedule Report', 'Integrative programming project transforming raw XML academic schedule feeds into clean, responsive HTML tables via XSLT stylesheets.', 'XML, XSLT, XPath, Web Rendering')" class="text-xs font-mono font-bold text-cyan-600 dark:text-cyan-400 hover:underline cursor-pointer">
+              View Details →
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- CONTACT SECTION WITH ICON ROW & FORM -->
+    <section id="contact" class="py-16">
+      <div class="glass-card bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-cyan-500/25 rounded-3xl p-8 sm:p-10 max-w-3xl mx-auto shadow-xl">
+        <div class="text-center space-y-2 mb-7">
+          <h2 class="text-3xl font-extrabold">
+            <span class="text-cyan-500 font-mono">04.</span> Get In Touch
+          </h2>
+          <p class="text-slate-600 dark:text-slate-400">Have a project, lab collaboration, or question? Reach out or send a message below.</p>
+        </div>
+
+        <!-- Social & Contact Icon Row -->
+        <div class="flex flex-wrap items-center justify-center gap-7 sm:gap-9 mb-8 py-3">
+          <!-- Gmail -->
+          <a href="mailto:banzalieman758@gmail.com" title="Gmail: banzalieman758@gmail.com" aria-label="Gmail" class="hover:scale-110 transition">
+            <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none">
+              <path d="M2 6.5C2 5.12 3.12 4 4.5 4h15C20.88 4 22 5.12 22 6.5v11c0 1.38-1.12 2.5-2.5 2.5h-15C3.12 20 2 18.88 2 17.5v-11z" fill="#f8fafc"/>
+              <path d="M2 6.8l10 7.2 10-7.2V6.5C22 5.12 20.88 4 19.5 4h-15C3.12 4 2 5.12 2 6.5v.3z" fill="#ea4335"/>
+              <path d="M2 6.8v10.7C2 18.88 3.12 20 4.5 20H6V9.7L2 6.8z" fill="#4285f4"/>
+              <path d="M22 6.8l-4 2.9V20h1.5c1.38 0 2.5-1.12 2.5-2.5V6.8z" fill="#34a853"/>
+              <path d="M6 9.7V20h12V9.7l-6 4.3-6-4.3z" fill="#fbbc05"/>
+              <path d="M2 6.8l10 7.2 10-7.2" stroke="#ea4335" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+
+          <!-- Phone / Contact (09077730353) -->
+          <a href="tel:09077730353" title="Call / SMS: 09077730353" aria-label="Phone" class="text-slate-100 hover:text-cyan-400 hover:scale-110 transition">
+            <svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>
+            </svg>
+          </a>
+
+          <!-- Instagram -->
+          <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" title="Instagram" aria-label="Instagram" class="text-slate-100 hover:text-pink-400 hover:scale-110 transition">
+            <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+              <path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+            </svg>
+          </a>
+
+          <!-- TikTok -->
+          <a href="https://tiktok.com" target="_blank" rel="noopener noreferrer" title="TikTok" aria-label="TikTok" class="text-slate-100 hover:text-cyan-300 hover:scale-110 transition">
+            <svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-5.2 1.74 2.89 2.89 0 012.31-4.64 2.93 2.93 0 01.88.13V9.4a6.84 6.84 0 00-1-.05A6.33 6.33 0 005 20.1a6.34 6.34 0 0010.86-4.43v-7a8.16 8.16 0 004.77 1.52v-3.4a4.85 4.85 0 01-1-.1z"/>
+            </svg>
+          </a>
+
+          <!-- Facebook -->
+          <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" title="Facebook" aria-label="Facebook" class="hover:scale-110 transition">
+            <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="11" fill="#1877f2"/>
+              <path d="M15.12 13.25l.4-2.6h-2.5V8.96c0-.71.35-1.4 1.47-1.4h1.14V5.34s-1.03-.18-2.02-.18c-2.06 0-3.41 1.25-3.41 3.51v1.98H7.8v2.6h2.29v6.29c.46.07.93.11 1.41.11s.95-.04 1.41-.11v-6.29h2.21z" fill="#ffffff"/>
+            </svg>
+          </a>
+
+          <!-- GitHub -->
+          <a href="https://github.com/banzalieman758-tech" target="_blank" rel="noopener noreferrer" title="GitHub: banzalieman758-tech" aria-label="GitHub" class="text-slate-100 hover:text-cyan-400 hover:scale-110 transition">
+            <svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+            </svg>
+          </a>
+        </div>
+
+        <form id="contact-form" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-mono uppercase mb-1">Your Name</label>
+              <input type="text" required placeholder="Juan Dela Cruz" class="w-full px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:border-cyan-400" />
+            </div>
+            <div>
+              <label class="block text-xs font-mono uppercase mb-1">Your Email</label>
+              <input type="email" required placeholder="juan@example.com" class="w-full px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:border-cyan-400" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-mono uppercase mb-1">Message</label>
+            <textarea rows="4" required placeholder="Hello Eman! Great portfolio website." class="w-full px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:border-cyan-400"></textarea>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-xl font-bold text-slate-950 bg-gradient-to-r from-cyan-400 to-sky-400 hover:from-cyan-300 hover:to-sky-300 shadow-lg shadow-cyan-500/25 transition active:scale-98 cursor-pointer">
+            Send Message ⚡
+          </button>
+        </form>
+
+        <div id="form-feedback" class="hidden mt-4 p-4 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-sm font-mono text-center">
+          ✅ Message sent! Thank you for reaching out.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="relative z-20 border-t border-slate-200 dark:border-slate-800 py-8 text-center text-xs font-mono text-slate-500 space-y-1">
+    <p>Built by <span class="text-cyan-500 font-bold">Eman Banzali</span> • Lab 4: Personal Portfolio Website (2026)</p>
+    <p>Email: banzalieman758@gmail.com • Contact: 09077730353</p>
+  </footer>
+
+  <!-- PROJECT DETAILS MODAL -->
+  <div id="project-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-cyan-500/40 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-start justify-between gap-4">
+        <h3 id="modal-title" class="text-xl font-extrabold text-cyan-600 dark:text-cyan-400"></h3>
+        <button id="close-modal-btn" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-rose-500 hover:text-white font-bold cursor-pointer">✕</button>
+      </div>
+      <p id="modal-desc" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+      <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-950 font-mono text-xs text-cyan-600 dark:text-cyan-300">
+        <strong>Tech Stack:</strong> <span id="modal-tech"></span>
+      </div>
+      <div class="flex justify-end pt-2">
+        <button id="modal-ok-btn" class="px-5 py-2 rounded-xl font-bold text-xs bg-cyan-500 text-slate-950 hover:bg-cyan-400 cursor-pointer">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALL INTERACTIVE SCRIPTS -->
+  <script>
+    // ==========================================
+    // 1. DARK / LIGHT MODE TOGGLE
+    // ==========================================
+    const themeToggleBtn = document.getElementById('theme-toggle');
+    const themeIcon = document.getElementById('theme-icon');
+    const htmlEl = document.documentElement;
+
+    themeToggleBtn.addEventListener('click', () => {
+      htmlEl.classList.toggle('dark');
+      const isDark = htmlEl.classList.contains('dark');
+      themeIcon.textContent = isDark ? '☀️' : '🌙';
+    });
+
+    // ==========================================
+    // 2. MOBILE MENU TOGGLE
+    // ==========================================
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    mobileMenuBtn.addEventListener('click', () => {
+      mobileMenu.classList.toggle('hidden');
+    });
+
+    // ==========================================
+    // 3. TYPING EFFECT IN HERO
+    // ==========================================
+    const phrases = [
+      'BSIT - Business Analytics Student',
+      'Full-Stack Web & API Developer',
+      'Data & Machine Learning Enthusiast',
+      'Ready for GitHub Pages Deployment'
+    ];
+    let phraseIdx = 0;
+    let charIdx = 0;
+    let isDeleting = false;
+    const typingEl = document.getElementById('typing-text');
+
+    function typeLoop() {
+      const current = phrases[phraseIdx];
+      typingEl.textContent = current.substring(0, charIdx);
+
+      if (!isDeleting && charIdx < current.length) {
+        charIdx++;
+        setTimeout(typeLoop, 65);
+      } else if (isDeleting && charIdx > 0) {
+        charIdx--;
+        setTimeout(typeLoop, 35);
+      } else {
+        isDeleting = !isDeleting;
+        if (!isDeleting) phraseIdx = (phraseIdx + 1) % phrases.length;
+        setTimeout(typeLoop, isDeleting ? 1300 : 300);
+      }
+    }
+    typeLoop();
+
+    // ==========================================
+    // 4. INTERACTIVE EYE-TRACKING & CLICKABLE ROBOT
+    // ==========================================
+    const leftPupil = document.getElementById('left-pupil');
+    const rightPupil = document.getElementById('right-pupil');
+    const leftGlint = document.getElementById('left-glint');
+    const rightGlint = document.getElementById('right-glint');
+    const robotHead = document.getElementById('robot-head');
+    const robotWrapper = document.getElementById('robot-wrapper');
+    const robotLeftArm = document.getElementById('robot-left-arm');
+
+    let mouseX = window.innerWidth / 2;
+    let mouseY = window.innerHeight / 2;
+
+    window.addEventListener('mousemove', (e) => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+      updateRobotEyes(mouseX, mouseY);
+    });
+
+    function updateRobotEyes(cx, cy) {
+      const rect = robotWrapper.getBoundingClientRect();
+      const robotCenterX = rect.left + rect.width / 2;
+      const robotCenterY = rect.top + rect.height * 0.32;
+
+      const dx = cx - robotCenterX;
+      const dy = cy - robotCenterY;
+      const angle = Math.atan2(dy, dx);
+      const distance = Math.min(6.5, Math.hypot(dx, dy) / 35);
+
+      const offsetX = Math.cos(angle) * distance;
+      const offsetY = Math.sin(angle) * distance;
+
+      leftPupil.setAttribute('cx', 102 + offsetX);
+      leftPupil.setAttribute('cy', 80 + offsetY);
+      leftGlint.setAttribute('cx', 104 + offsetX);
+      leftGlint.setAttribute('cy', 77 + offsetY);
+
+      rightPupil.setAttribute('cx', 158 + offsetX);
+      rightPupil.setAttribute('cy', 80 + offsetY);
+      rightGlint.setAttribute('cx', 160 + offsetX);
+      rightGlint.setAttribute('cy', 77 + offsetY);
+
+      const tilt = Math.max(-7, Math.min(7, dx / 60));
+      robotHead.setAttribute('transform', `rotate(${tilt} 130 85)`);
+    }
+
+    robotWrapper.addEventListener('click', () => {
+      robotLeftArm.classList.remove('robot-wave');
+      void robotLeftArm.offsetWidth;
+      robotLeftArm.classList.add('robot-wave');
+      triggerLightning();
+    });
+
+    // ==========================================
+    // 5. RAIN & LIGHTNING STORM CANVAS
+    // ==========================================
+    const weatherCanvas = document.getElementById('weather-canvas');
+    const wCtx = weatherCanvas.getContext('2d');
+    const flashOverlay = document.getElementById('lightning-flash');
+    const lightningBtn = document.getElementById('lightning-btn');
+
+    let wWidth = weatherCanvas.width = window.innerWidth;
+    let wHeight = weatherCanvas.height = window.innerHeight;
+
+    window.addEventListener('resize', () => {
+      wWidth = weatherCanvas.width = window.innerWidth;
+      wHeight = weatherCanvas.height = window.innerHeight;
+      sWidth = snakeCanvas.width = window.innerWidth;
+      sHeight = snakeCanvas.height = window.innerHeight;
+    });
+
+    const raindrops = Array.from({ length: 140 }, () => ({
+      x: Math.random() * wWidth,
+      y: Math.random() * wHeight,
+      len: 12 + Math.random() * 18,
+      speed: 7 + Math.random() * 8,
+      opacity: 0.2 + Math.random() * 0.45
+    }));
+
+    let bolts = [];
+
+    function createBolt(startX) {
+      const segments = [];
+      let x = startX || Math.random() * wWidth;
+      let y = 0;
+      while (y < wHeight * 0.78) {
+        const nextX = x + (Math.random() - 0.5) * 70;
+        const nextY = y + 20 + Math.random() * 30;
+        segments.push({ x1: x, y1: y, x2: nextX, y2: nextY });
+        x = nextX;
+        y = nextY;
+      }
+      bolts.push({ segments, alpha: 1 });
+    }
+
+    function triggerLightning() {
+      createBolt();
+      flashOverlay.style.backgroundColor = 'rgba(186, 230, 253, 0.28)';
+      setTimeout(() => {
+        flashOverlay.style.backgroundColor = 'rgba(186, 230, 253, 0)';
+      }, 90);
+      setTimeout(() => {
+        flashOverlay.style.backgroundColor = 'rgba(186, 230, 253, 0.16)';
+        setTimeout(() => {
+          flashOverlay.style.backgroundColor = 'rgba(186, 230, 253, 0)';
+        }, 70);
+      }, 150);
+    }
+
+    lightningBtn.addEventListener('click', triggerLightning);
+
+    function animateWeather() {
+      wCtx.clearRect(0, 0, wWidth, wHeight);
+      const isDark = htmlEl.classList.contains('dark');
+
+      wCtx.lineWidth = 1.3;
+      for (const drop of raindrops) {
+        wCtx.strokeStyle = isDark
+          ? `rgba(56, 189, 248, ${drop.opacity})`
+          : `rgba(2, 132, 199, ${drop.opacity * 0.8})`;
+        wCtx.beginPath();
+        wCtx.moveTo(drop.x, drop.y);
+        wCtx.lineTo(drop.x - 2.5, drop.y + drop.len);
+        wCtx.stroke();
+
+        drop.x -= 1.2;
+        drop.y += drop.speed;
+        if (drop.y > wHeight) {
+          drop.y = -drop.len;
+          drop.x = Math.random() * wWidth;
+        }
+      }
+
+      if (Math.random() < 0.0045) {
+        triggerLightning();
+      }
+
+      for (let i = bolts.length - 1; i >= 0; i--) {
+        const bolt = bolts[i];
+        wCtx.save();
+        wCtx.strokeStyle = `rgba(224, 242, 254, ${bolt.alpha})`;
+        wCtx.shadowColor = '#38bdf8';
+        wCtx.shadowBlur = 18;
+        wCtx.lineWidth = 2.8;
+        wCtx.beginPath();
+        for (const seg of bolt.segments) {
+          wCtx.moveTo(seg.x1, seg.y1);
+          wCtx.lineTo(seg.x2, seg.y2);
+        }
+        wCtx.stroke();
+        wCtx.restore();
+
+        bolt.alpha -= 0.06;
+        if (bolt.alpha <= 0) bolts.splice(i, 1);
+      }
+
+      requestAnimationFrame(animateWeather);
+    }
+    animateWeather();
+
+    // ==========================================
+    // 6. CURSOR-FOLLOWING CYBER SNAKE
+    // ==========================================
+    const snakeCanvas = document.getElementById('snake-canvas');
+    const sCtx = snakeCanvas.getContext('2d');
+    const snakeToggleBtn = document.getElementById('snake-toggle-btn');
+
+    let sWidth = snakeCanvas.width = window.innerWidth;
+    let sHeight = snakeCanvas.height = window.innerHeight;
+    let snakeEnabled = true;
+
+    snakeToggleBtn.addEventListener('click', () => {
+      snakeEnabled = !snakeEnabled;
+      snakeToggleBtn.textContent = snakeEnabled ? '🐍 Snake: ON' : '🐍 Snake: OFF';
+      if (!snakeEnabled) sCtx.clearRect(0, 0, sWidth, sHeight);
+    });
+
+    const numSegments = 26;
+    const snakeNodes = Array.from({ length: numSegments }, () => ({
+      x: sWidth / 2,
+      y: sHeight / 2
+    }));
+
+    function animateSnake() {
+      sCtx.clearRect(0, 0, sWidth, sHeight);
+
+      if (snakeEnabled) {
+        snakeNodes[0].x += (mouseX - snakeNodes[0].x) * 0.18;
+        snakeNodes[0].y += (mouseY - snakeNodes[0].y) * 0.18;
+
+        for (let i = 1; i < numSegments; i++) {
+          const prev = snakeNodes[i - 1];
+          const curr = snakeNodes[i];
+          const dx = prev.x - curr.x;
+          const dy = prev.y - curr.y;
+          const angle = Math.atan2(dy, dx);
+          const spacing = 8;
+
+          curr.x = prev.x - Math.cos(angle) * spacing;
+          curr.y = prev.y - Math.sin(angle) * spacing;
+        }
+
+        for (let i = numSegments - 1; i >= 0; i--) {
+          const node = snakeNodes[i];
+          const radius = Math.max(2.5, 11 * (1 - i / numSegments));
+
+          sCtx.beginPath();
+          sCtx.arc(node.x, node.y, radius, 0, Math.PI * 2);
+          sCtx.fillStyle = i % 2 === 0 ? '#10b981' : '#22d3ee';
+          sCtx.shadowColor = '#22d3ee';
+          sCtx.shadowBlur = i === 0 ? 15 : 6;
+          sCtx.fill();
+        }
+
+        const head = snakeNodes[0];
+        const neck = snakeNodes[1];
+        const headAngle = Math.atan2(head.y - neck.y, head.x - neck.x);
+
+        sCtx.save();
+        sCtx.translate(head.x, head.y);
+        sCtx.rotate(headAngle);
+
+        const tongueLen = 8 + Math.sin(Date.now() * 0.02) * 5;
+        sCtx.strokeStyle = '#f43f5e';
+        sCtx.lineWidth = 2;
+        sCtx.beginPath();
+        sCtx.moveTo(9, 0);
+        sCtx.lineTo(9 + tongueLen, 0);
+        sCtx.lineTo(12 + tongueLen, -2.5);
+        sCtx.moveTo(9 + tongueLen, 0);
+        sCtx.lineTo(12 + tongueLen, 2.5);
+        sCtx.stroke();
+
+        sCtx.fillStyle = '#ffffff';
+        sCtx.beginPath();
+        sCtx.arc(4, -4.5, 2.4, 0, Math.PI * 2);
+        sCtx.arc(4, 4.5, 2.4, 0, Math.PI * 2);
+        sCtx.fill();
+
+        sCtx.fillStyle = '#020617';
+        sCtx.beginPath();
+        sCtx.arc(4.8, -4.5, 1.2, 0, Math.PI * 2);
+        sCtx.arc(4.8, 4.5, 1.2, 0, Math.PI * 2);
+        sCtx.fill();
+
+        sCtx.restore();
+      }
+
+      requestAnimationFrame(animateSnake);
+    }
+    animateSnake();
+
+    // ==========================================
+    // 7. WORKING PROJECT FILTERS & DETAILS MODAL
+    // ==========================================
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const projectCards = document.querySelectorAll('.project-card');
+
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterBtns.forEach(b => {
+          b.classList.remove('bg-cyan-500', 'text-slate-950');
+          b.classList.add('bg-slate-200', 'dark:bg-slate-800');
+        });
+        btn.classList.remove('bg-slate-200', 'dark:bg-slate-800');
+        btn.classList.add('bg-cyan-500', 'text-slate-950');
+
+        const filter = btn.getAttribute('data-filter');
+        projectCards.forEach(card => {
+          if (filter === 'all' || card.getAttribute('data-category') === filter) {
+            card.classList.remove('hidden');
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+      });
+    });
+
+    const projectModal = document.getElementById('project-modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalDesc = document.getElementById('modal-desc');
+    const modalTech = document.getElementById('modal-tech');
+    const closeModalBtn = document.getElementById('close-modal-btn');
+    const modalOkBtn = document.getElementById('modal-ok-btn');
+
+    function openProjectModal(title, desc, tech) {
+      modalTitle.textContent = title;
+      modalDesc.textContent = desc;
+      modalTech.textContent = tech;
+      projectModal.classList.remove('hidden');
+      projectModal.classList.add('flex');
+    }
+
+    function closeProjectModal() {
+      projectModal.classList.add('hidden');
+      projectModal.classList.remove('flex');
+    }
+
+    closeModalBtn.addEventListener('click', closeProjectModal);
+    modalOkBtn.addEventListener('click', closeProjectModal);
+    projectModal.addEventListener('click', (e) => {
+      if (e.target === projectModal) closeProjectModal();
+    });
+
+    // ==========================================
+    // 8. WORKING CONTACT FORM
+    // ==========================================
+    const contactForm = document.getElementById('contact-form');
+    const formFeedback = document.getElementById('form-feedback');
+
+    contactForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      formFeedback.classList.remove('hidden');
+      contactForm.reset();
+      setTimeout(() => {
+        formFeedback.classList.add('hidden');
+      }, 4500);
+    });
+  </script>
+</body>
+</html>
